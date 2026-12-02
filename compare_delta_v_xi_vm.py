@@ -10,10 +10,10 @@ from scipy.interpolate import interp1d
 h = 0.681
 
 # ── font sizes ────────────────────────────────────────────────────────────────
-FS_LABEL  = 15    # axis labels  (xlabel / ylabel)
-FS_TITLE  = 15    # panel titles
-FS_TICK   = 15    # tick-mark labels
-FS_LEGEND = 15    # legend text
+FS_LABEL  = 18
+FS_TITLE  = 18
+FS_TICK   = 18
+FS_LEGEND = 18
 
 plt.rcParams.update({
     'xtick.labelsize': FS_TICK,
@@ -61,8 +61,8 @@ profile_dir = f"/disks/shear16/herle/void_profiles/zobov_hydro_particles/{mode}/
 
 bin_labels = ['0_10', '10_15', '15_20', '20_25', '25_30', '30_50']
 bin_edges  = [(0, 10), (10, 15), (15, 20), (20, 25), (25, 30), (30, 50)]
-bin_titles = ["0–10 Mpc/h", "10–15 Mpc/h", "15–20 Mpc/h",
-              "20–25 Mpc/h", "25–30 Mpc/h", "30–50 Mpc/h"]
+bin_titles = [r"$R_{\mathrm{v}}^{\mathrm{min}}$–10 Mpc/$h$", r"10–15 Mpc/$h$", r"15–20 Mpc/$h$",
+              r"20–25 Mpc/$h$", r"25–30 Mpc/$h$", r"30–50 Mpc/$h$"]
 shell_keys = ['bin0', 'bin1', 'bin2', 'bin3', 'bin4', 'bin5']
 
 n_bins = len(bin_labels)
@@ -79,23 +79,50 @@ col_shell = 'C0'
 col_xi    = 'C2'
 
 # ── cache control ─────────────────────────────────────────────────────────────
-# Set RECOMPUTE = True to force a fresh computation from raw files, e.g. when
-# bin_edges, mean_density, xi_suffix, or rmax_trunc change.
-# Otherwise the pre-computed cache in temp_dir is reloaded instantly.
+# Set RECOMPUTE = True to force a fresh computation from raw files.
+# cache_valid() also triggers a recompute automatically when dk_xi is absent
+# from the cache for any bin whose xi_ok flag is True – this is the root cause
+# of the missing ξ_vm Hankel transform in the last bin.
+
+RECOMPUTE  = True
 
 cache_file = os.path.join(temp_dir, f'zobov_{mode}_combined_plot_cache.npz')
-RECOMPUTE  = False
+
+
+def cache_valid():
+    """Return True only if the cache exists and contains Hankel transforms for
+    every bin whose xi_ok flag is True (guards against a stale cache that
+    stored xi_ok=True but never saved the matching dk_xi array)."""
+    if not os.path.exists(cache_file):
+        return False
+    try:
+        c    = np.load(cache_file, allow_pickle=True)
+        keys = set(c.files)
+        for b in range(n_bins):
+            ok_key = f'xi_ok_{b}'
+            dk_key = f'dk_xi_{b}'
+            if ok_key not in keys:
+                print(f"  Cache missing {ok_key} – will recompute")
+                return False
+            if bool(c[ok_key]) and dk_key not in keys:
+                print(f"  Cache missing {dk_key} (stale cache) – will recompute")
+                return False
+        return True
+    except Exception as e:
+        print(f"  Cache validation failed ({e}) – will recompute")
+        return False
+
 
 # ── data I/O ──────────────────────────────────────────────────────────────────
 
 def _load_xi_vm(bin_label):
     meas_file = (
         f'{corr_dir}correlations_joint_revolver_{bin_label}hMpc_'
-        f'{run}_HYDRO_{mode}_{redshift}{xi_suffix}_fullt.h5'
+        f'{run}_HYDRO_{mode}_{redshift}{xi_suffix}_fullt_npatch64.h5'
     )
     jk_file = (
         f'{corr_dir}xi_vm_jk_voids_joint_revolver_{bin_label}hMpc_'
-        f'{run}_HYDRO_{mode}_{redshift}{xi_suffix}_fullt.npy'
+        f'{run}_HYDRO_{mode}_{redshift}{xi_suffix}_fullt_npatch64.npy'
     )
     jk       = np.load(jk_file)
     NPatches = jk.shape[0]
@@ -202,12 +229,17 @@ def load_cache():
 
 
 # ── dispatch ──────────────────────────────────────────────────────────────────
-if not RECOMPUTE and os.path.exists(cache_file):
+if not RECOMPUTE and cache_valid():
     (r_phys, bin_means, bin_los, bin_his, bin_Nvs,
      xi_rs, xi_means, xi_errs, dk_xis, xi_ok) = load_cache()
 else:
     (r_phys, bin_means, bin_los, bin_his, bin_Nvs,
      xi_rs, xi_means, xi_errs, dk_xis, xi_ok) = compute_all()
+
+# ── print void counts to stdout ───────────────────────────────────────────────
+print("\nVoid counts per bin:")
+for b, (title, Nv) in enumerate(zip(bin_titles, bin_Nvs)):
+    print(f"  Bin {b}  {title:<18s}  Nv = {Nv}")
 
 
 def load_hankel_shell(b):
@@ -229,40 +261,33 @@ def load_hankel_shell(b):
 #  ├─────────────────────┼─────────────────────┤
 #  │  bin 0  Δ_v(k)      │  bin 1  Δ_v(k)      │  ← inner row 1 (Hankel)
 #  ╠═════════════════════╪═════════════════════╡  ← gap between outer rows
-#  │  bin 2  Δ_v(r)      │  bin 3  Δ_v(r)      │
-#  ├─────────────────────┼─────────────────────┤
-#  │  bin 2  Δ_v(k)      │  bin 3  Δ_v(k)      │
-#  ╠═════════════════════╪═════════════════════╡
-#  │  bin 4  Δ_v(r)      │  bin 5  Δ_v(r)      │
-#  ├─────────────────────┼─────────────────────┤
-#  │  bin 4  Δ_v(k)      │  bin 5  Δ_v(k)      │
+#  │  ...                │  ...                │
 #  └─────────────────────┴─────────────────────┘
 
 ncols   = 2
 n_pairs = int(np.ceil(n_bins / ncols))    # 3 for 6 bins
 
-fig = plt.figure(figsize=(15, 20))
+# ── combined full-page figure ─────────────────────────────────────────────────
 
-# Outer GridSpec: manual margins so tight_layout never overrides them.
+# CHANGE 1: taller figure — was (18, 10), giving ~3.3" per row-pair
+fig = plt.figure(figsize=(18, 24))
+
 outer_gs = GridSpec(
     n_pairs, 1, figure=fig,
-    hspace=0.08,
-    left=0.10, right=0.97, top=0.97, bottom=0.03
+    hspace=0.22,                # CHANGE 2: was 0.12 — more room between pairs
+    left=0.12, right=0.97, top=0.97, bottom=0.04   # bottom: was 0.03
 )
 
-ax_prof = {}   # (pair, col) → Axes
+ax_prof = {}
 ax_hank = {}
 
 for pair in range(n_pairs):
-    # hspace=0.0 → profile and Hankel panels are flush.
-    # The profile x-label is moved to the TOP of the profile panel so no
-    # text hangs below it into the gap.
     inner_gs = GridSpecFromSubplotSpec(
         2, ncols,
         subplot_spec=outer_gs[pair],
         height_ratios=[1.1, 1.0],
-        hspace=0.0,
-        wspace=0.38
+        hspace=0.08,            # CHANGE 3: was 0.0 — tiny gap within each pair
+        wspace=0.40
     )
     for col in range(ncols):
         ax_prof[(pair, col)] = fig.add_subplot(inner_gs[0, col])
@@ -270,15 +295,17 @@ for pair in range(n_pairs):
 
 
 for b in range(n_bins):
-    pair = b // ncols
-    col  = b % ncols
-    ap   = ax_prof[(pair, col)]
-    ak   = ax_hank[(pair, col)]
+    pair        = b // ncols
+    col         = b % ncols
+    ap          = ax_prof[(pair, col)]
+    ak          = ax_hank[(pair, col)]
+    show_legend = (b == 0)      # legend shown only in the first panel pair
+
+    Nv = bin_Nvs[b]
 
     # ── real-space profile ────────────────────────────────────────────────────
-    Nv = bin_Nvs[b]
     ap.plot(r_phys, bin_means[b], color=col_shell, lw=1.5,
-            label=rf"$\Delta_v(r)$, $N_v={Nv}$")
+            label=r"$\Delta_v(r)$")
     ap.fill_between(r_phys, bin_los[b], bin_his[b],
                     alpha=0.25, color=col_shell)
     if xi_ok[b]:
@@ -288,12 +315,12 @@ for b in range(n_bins):
 
     ap.axhline(0, ls='--', color='k', lw=0.8)
     ap.set_xscale('log')
-    ap.set_ylabel(r"$\xi_{vm}(r)$", fontsize=FS_LABEL)
+    ap.set_ylim(-2, 2)
+    ap.set_ylabel("Density profile", fontsize=FS_LABEL)
     ap.set_title(bin_titles[b], fontsize=FS_TITLE, pad=3)
-    ap.legend(frameon=False, fontsize=FS_LEGEND)
+    if show_legend:
+        ap.legend(frameon=False, fontsize=FS_LEGEND)
     correct_tick_marks(ap)
-    # Move x-axis to the top of the profile panel so the bottom edge is clean
-    # and the profile+Hankel pair can sit flush (hspace=0).
     ap.xaxis.set_label_position('top')
     ap.xaxis.tick_top()
     ap.set_xlabel(r"$r\;[\mathrm{Mpc}/h]$", fontsize=FS_LABEL, labelpad=4)
@@ -313,12 +340,12 @@ for b in range(n_bins):
     ak.axhline(0, ls=':', color='k', lw=0.8)
     ak.set_xscale('log')
     ak.set_xlim(1e-5, 1e3)
+    ak.set_ylim(-150, 125)
     ak.set_xlabel(r"$k\;[\mathrm{Mpc}^{-1}]$", fontsize=FS_LABEL)
     ak.set_ylabel(r"$\Delta_v(k)\times 10^3$", fontsize=FS_LABEL)
-    ak.legend(frameon=False, fontsize=FS_LEGEND)
+    if show_legend:
+        ak.legend(frameon=False, fontsize=FS_LEGEND)
     correct_tick_marks(ak)
-    # Remove top ticks on Hankel panel — the flush border with the profile
-    # panel above would otherwise show a double row of tick marks.
     ak.tick_params(top=False, which='both')
 
 
@@ -331,8 +358,6 @@ for b in range(n_bins, n_pairs * ncols):
 
 
 # ── save ──────────────────────────────────────────────────────────────────────
-# No tight_layout — it would override the manual GridSpec margins and hspace
-# values set above, re-introducing the excessive whitespace.
 os.makedirs(plots_dir, exist_ok=True)
 stem    = f'zobov_{mode}_profiles_hankel_combined'
 out_pdf = os.path.join(plots_dir, stem + '.pdf')

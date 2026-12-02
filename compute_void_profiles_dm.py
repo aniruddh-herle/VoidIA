@@ -16,15 +16,15 @@ from tqdm import tqdm
 base_path = '/disks/shear16/herle/voids/'
 
 files = [
-    'zobov-Flamingo_outputFIDUCIAL_cat.txt',
-    'zobov-Flamingo_outputWEAK_AGN_cat.txt',
-    'zobov-Flamingo_outputSTRONG_AGN_cat.txt',
-    'zobov-Flamingo_outputSTRONGER_AGN_cat.txt',
-    'zobov-Flamingo_outputSTRONGEST_AGN_cat.txt',
-    'zobov-Flamingo_outputSTRONG_SUPERNOVA_cat.txt',
-    'zobov-Flamingo_outputJETS_published_cat.txt',
-    'zobov-Flamingo_outputSTRONG_JETS_published_cat.txt',
-    'zobov-Flamingo_outputFIDUCIAL_2gigabox_cat.txt'
+    'zobov-Flamingo_output_fulltracerFIDUCIAL_cat.txt',
+    'zobov-Flamingo_output_fulltracerWEAK_AGN_cat.txt',
+    'zobov-Flamingo_output_fulltracerSTRONG_AGN_cat.txt',
+    'zobov-Flamingo_output_fulltracerSTRONGER_AGN_cat.txt',
+    'zobov-Flamingo_output_fulltracerSTRONGEST_AGN_cat.txt',
+    'zobov-Flamingo_output_fulltracerSTRONG_SUPERNOVA_cat.txt',
+    'zobov-Flamingo_output_fulltracerJETS_published_cat.txt',
+    'zobov-Flamingo_output_fulltracerSTRONG_JETS_published_cat.txt',
+    'zobov-Flamingo_output_fulltracerFIDUCIAL_2gigabox_cat.txt'
 ]
 
 FLAMINGO_colors = [
@@ -297,7 +297,7 @@ hydro_modes = {
 # -------------------------------
 # Bins
 # -------------------------------
-r_bins_phys   = np.linspace(0, 300, 300)
+r_bins_phys   = np.linspace(0, 200, 200)
 r_bins_scaled = np.linspace(0, 5, 200)
 
 r_cent_phys   = 0.5*(r_bins_phys[:-1] + r_bins_phys[1:])
@@ -420,7 +420,7 @@ def compute_void_profiles(
     return np.array(profiles_phys), np.array(profiles_scaled)
 
 
-save_base_dir = "/disks/shear16/herle/void_profiles/zobov_hydro_particles_hres/"
+save_base_dir = "/disks/shear16/herle/void_profiles/zobov_hydro_particles_fulltracer/"
 
 all_profiles_phys = {}
 all_profiles_scaled = {}
@@ -442,11 +442,14 @@ for mode, (void_file, particle_file, label, color) in hydro_modes.items():
         f"/disks/shear16/herle/voids/{void_file}"
     )
 
-    # zobov_voids = zobov_voids[
-    #     (zobov_voids[:,4] >= 10) &
-    #     (zobov_voids[:,4] <= 12)
-    # ]
-
+    box_extent = 2800 * h
+    inside = (
+        (zobov_voids[:, 1] >= 0) & (zobov_voids[:, 1] <= box_extent) &
+        (zobov_voids[:, 2] >= 0) & (zobov_voids[:, 2] <= box_extent) &
+        (zobov_voids[:, 3] >= 0) & (zobov_voids[:, 3] <= box_extent)
+    )
+    print(f"Removed {(~inside).sum()} out-of-box voids ({len(zobov_voids):,} → {inside.sum():,})")
+    zobov_voids = zobov_voids[inside]
 
     # -------------------------------
     # Read galaxy catalogue

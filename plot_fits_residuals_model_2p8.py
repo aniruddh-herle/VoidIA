@@ -12,6 +12,7 @@ Usage:
 import argparse
 import logging
 import os
+import pickle
 import sys
 from pathlib import Path
 
@@ -43,6 +44,8 @@ if str(ROOTPATH) not in sys.path:
 CORR_DIR   = Path("/disks/shear16/herle/correlations1")
 MODELS_DIR = Path("/disks/shear16/herle/models/models")
 PLOTS_DIR  = Path("/disks/shear16/herle/code/plots")
+CACHE_DIR  = Path("/disks/shear16/herle/code/temp_data")
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 # ── Logging ────────────────────────────────────────────────────────────────────
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s")
@@ -142,21 +145,30 @@ for idx_z, z in enumerate(redshift_list):
         cosmo=cosmo_ccl, k_input=k_array_single,
         redshift=z, pk_type="nonlinear_matter",
     )
-    pk_input_mm[:, 0, idx_z] = -np.pi**2 * pkmm
+    pk_input_mm[:, 0, idx_z] = -np.pi**2 * pkmm * H**3
 
 predictor = galaxyAlignmentPredictor(
     cosmology=cosmo_ccl, redshift_list=redshift_list, logger=logger,
 )
-predictor.initialise_power_spectra(
-    k_input=k_array, pk_input=pk_input_mm, probetype_order=["g+"],
-)
-predictor.calculate_estimators(
-    rp_support=rp_array, beta_shape=0, beta_density=0, pi_max=pi_max,
-)
-w_arr, _ = predictor.return_all_estimators_as_arrays(
-    rp_support=rp_array, r_support=rp_array,
-)
-w_2v = w_arr[:, 0, 0]   # matter–matter estimator (for region VII)
+
+# ── Cache: w_2v ───────────────────────────────────────────────────────────────
+_w2v_cache = CACHE_DIR / f"w_2v_{RUN}_{int(BOX_SIZE)}.npy"
+if _w2v_cache.exists():
+    logger.info(f"Loading w_2v from cache ({_w2v_cache.name}) …")
+    w_2v = np.load(_w2v_cache)
+else:
+    predictor.initialise_power_spectra(
+        k_input=k_array, pk_input=pk_input_mm, probetype_order=["g+"],
+    )
+    predictor.calculate_estimators(
+        rp_support=rp_array, beta_shape=0, beta_density=0, pi_max=pi_max,
+    )
+    w_arr, _ = predictor.return_all_estimators_as_arrays(
+        rp_support=rp_array, r_support=rp_array,
+    )
+    w_2v = w_arr[:, 0, 0]   # matter–matter estimator (for region VII)
+    np.save(_w2v_cache, w_2v)
+    logger.info(f"Computed and cached w_2v → {_w2v_cache}")
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bin definitions
@@ -183,6 +195,17 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
 
     logger.info(f"Processing bin {bin_label}  (Rv={Rv:.2f} Mpc/h) …")
 
+    # ── Cache: per-bin results ─────────────────────────────────────────────────
+    _bin_cache = (CACHE_DIR
+                  / f"bin_{bin_label}_{RUN}_{int(BOX_SIZE)}_{MODE}_{REDSHIFT}.pkl")
+    if _bin_cache.exists():
+        logger.info(f"  Loading from cache ({_bin_cache.name}) …")
+        with open(_bin_cache, "rb") as _fh:
+            _bd = pickle.load(_fh)
+        bin_data.append(_bd)
+        logger.info(f"  chi2_red = {_bd['chi2_red']:.3f}")
+        continue
+
     lower_VI  = 6.0
     upper_VI  = 2.5 * Rv
     lower_VII = 4.0 * Rv
@@ -190,7 +213,7 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
 
     # ── Load xi_vm ────────────────────────────────────────────────────────────
     corr_stem = (f"correlations_joint_revolver_{bin_label}hMpc_{RUN}"
-                 f"_HYDRO_{MODE}_{REDSHIFT}_env_dep_analytical_morerp_fullt")
+                 f"_HYDRO_{MODE}_{REDSHIFT}_env_dep_analytical_morerp_fullt_npatch64")
     df_corr = pd.read_hdf(CORR_DIR / f"{corr_stem}.h5", key="a")
 
     r_xi  = df_corr["xi_vm_r"].values
@@ -202,7 +225,7 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
     mask_r  = r_fine <= rmax_trunc
     r_trunc, xi_trunc = r_fine[mask_r], xi_fine[mask_r]
 
-    delta_v = hankel_transform(r_trunc, xi_trunc, k_native) / H**3
+    delta_v = hankel_transform(r_trunc, xi_trunc, k_native)
 
     # Resample onto k_array_single and smooth
     logk_tgt = np.log10(k_array_single)
@@ -243,7 +266,7 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
 
     # ── Measurement + JK covariance ───────────────────────────────────────────
     jk_stem = (f"wvp_xip_jk_voids_joint_revolver_{bin_label}hMpc_{RUN}"
-               f"_HYDRO_{MODE}_{REDSHIFT}_env_dep_analytical_morerp_fullt")
+               f"_HYDRO_{MODE}_{REDSHIFT}_env_dep_analytical_morerp_fullt_npatch64")
     wvp_JK = np.load(CORR_DIR / f"{jk_stem}.npy")
 
     rp_meas  = df_corr["wvp_rp"].values
@@ -273,7 +296,7 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
     npz_path = (MODELS_DIR
                 / f"nautilus_chain_revolver_{MODE}_voids_{BOX_SIZE}"
                   f"_Rv{bin_label}Mpc_seperate_env_dep_analytical"
-                  f"_xivmhankel_morerp_rebinned_wl1501_fullt.npz")
+                  f"_xivmhankel_morerp_rebinned_unsmoothed_fullt_centrals_hcheck_correctedcov.npz")
     samples, weights, logl = read_nautilus_samples(npz_path)
     chi2_red = compute_chi2_red(logl, samples, corr_vec)
 
@@ -322,7 +345,7 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
     residual = 100.0 * (corr_vec - m_at_data) / np.abs(corr_vec)
     frac_err = 100.0 * err_cut / np.abs(corr_vec)
 
-    bin_data.append(dict(
+    bd = dict(
         void_bin=void_bin, bin_label=bin_label, Rv=Rv,
         lower_VI=lower_VI, upper_VI=upper_VI,
         lower_VII=lower_VII, upper_VII=upper_VII,
@@ -338,7 +361,12 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
         A1_best=A1_best, bv_best=bv_best,
         A1_mode=A1_mode, A1_plus=A1_plus, A1_minus=A1_minus,
         bv_mode=bv_mode, bv_plus=bv_plus, bv_minus=bv_minus,
-    ))
+    )
+    bin_data.append(bd)
+
+    with open(_bin_cache, "wb") as _fh:
+        pickle.dump(bd, _fh)
+    logger.info(f"  Cached → {_bin_cache}")
     logger.info(f"  chi2_red = {chi2_red:.3f}")
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -350,6 +378,16 @@ for bin_idx, (void_bin, bin_label, Rv) in enumerate(
 #   inner height ratio: 3:1 (fit : residual)
 #
 # ═══════════════════════════════════════════════════════════════════════════════
+
+# ── Global font sizes ──────────────────────────────────────────────────────────
+FS_TICK_MAIN  = 8      # tick labels on main (fit) panels
+FS_TICK_RES   = 7.5    # tick labels on residual panels
+FS_YLABEL_M   = 14      # y-axis label on main panels
+FS_YLABEL_R   = 14      # y-axis label on residual panels
+FS_XLABEL     = 14    # x-axis label on residual panels
+FS_TITLE      = 10    # per-panel title
+FS_ANNOT      = 8.5    # chi² annotation text
+# ──────────────────────────────────────────────────────────────────────────────
 
 COLOR  = "#332288"      # data + model colour
 GREY   = "#999999"      # zero lines
@@ -421,22 +459,24 @@ for panel_idx, bd in enumerate(bin_data):
     ax_m.axhline(0, color=GREY, ls=":", lw=0.8)
 
     # ── axes cosmetics (main) ─────────────────────────────────────────────────
+    ax_m.set_ylim(-10, 4)
     ax_m.set_xlim(3, 700)
     ax_m.tick_params(axis="x", which="both", labelbottom=False)
-    ax_m.tick_params(axis="both", labelsize=8)
+    ax_m.tick_params(axis="both", labelsize=FS_TICK_MAIN)
     correct_tick_marks(ax_m)
 
     if col_o == 0:
         ax_m.set_ylabel(
-            r"$r_p\,w_{\mathrm{V}+}\ [\mathrm{Mpc}^2 h^{-2}]$",
-            fontsize=9,
+            r"$r_{\mathrm{p}}\,w_{\mathrm{V}+}\ [\mathrm{Mpc}^2 h^{-2}]$",
+            fontsize=FS_YLABEL_M,
         )
 
     # ── title ─────────────────────────────────────────────────────────────────
-    vb  = bd["void_bin"]
+    vb     = bd["void_bin"]
+    lo_str = r"$R_v^{\mathrm{min}}$" if panel_idx == 0 else str(vb[0])
     ttl = (
         r"$R_v = $"
-        f"{vb[0]}–{vb[1]}"
+        f"{lo_str}–{vb[1]}"
         r" Mpc/$h$"
         f"    "
         r"$\langle R_v\rangle = $"
@@ -447,8 +487,8 @@ for panel_idx, bd in enumerate(bin_data):
         f"{bd['A1_best']:.3f}"
         r"   $b_v^{\rm MAP} = $"
         f"{bd['bv_best']:.3f}"
-    )
-    ax_m.set_title(ttl, fontsize=8.5, pad=4, linespacing=1.5)
+        )
+    ax_m.set_title(ttl, fontsize=FS_TITLE, pad=4, linespacing=1.5)
 
     # ── residuals ─────────────────────────────────────────────────────────────
     ax_r.errorbar(
@@ -460,27 +500,32 @@ for panel_idx, bd in enumerate(bin_data):
     )
     ax_r.axhline(0, color=COLOR, ls="--", lw=1.2)
     ax_r.set_ylim(-60, 60)
-    ax_r.tick_params(axis="both", labelsize=7.5)
+    ax_r.tick_params(axis="both", labelsize=FS_TICK_RES)
     correct_tick_marks(ax_r)
 
     if col_o == 0:
-        ax_r.set_ylabel(r"$\Delta/|D|\ [\%]$", fontsize=8)
-    ax_r.set_xlabel(r"$r_p\ [\mathrm{Mpc}\,h^{-1}]$", fontsize=8.5)
+        ax_r.set_ylabel(r"$\Delta/|D|\ [\%]$", fontsize=FS_YLABEL_R)
+    ax_r.set_xlabel(r"$r_{\mathrm{p}}\ [\mathrm{Mpc}\,h^{-1}]$", fontsize=FS_XLABEL)
 
     # ── chi2 annotation ───────────────────────────────────────────────────────
-    ax_r.text(
-        0.97, 0.88,
+    ax_m.text(
+        0.03, 0.04,
         rf"$\chi^2_{{\rm red}} = {bd['chi2_red']:.2f}$",
-        transform=ax_r.transAxes,
-        fontsize=8.5, va="top", ha="right",
-        color=COLOR,
+        transform=ax_m.transAxes,
+        fontsize=FS_ANNOT, va="bottom", ha="left", color=COLOR,
     )
 
 plt.tight_layout()
 
 out_path = (PLOTS_DIR
             / f"combined_fits_2x3_{MODE}_{BOX_SIZE}_{RUN}"
-              f"_env_dep_analytical_xivmhankel_morerp_rebinned.pdf")
+              f"_env_dep_analytical_xivmhankel_morerp_rebinned_centrals_hcheck.pdf")
 fig.savefig(out_path, bbox_inches="tight", facecolor="white")
+
+out_path = (PLOTS_DIR
+            / f"combined_fits_2x3_{MODE}_{BOX_SIZE}_{RUN}"
+              f"_env_dep_analytical_xivmhankel_morerp_rebinned_centrals_hcheck.png")
+fig.savefig(out_path, bbox_inches="tight", facecolor="white")
+
 plt.close(fig)
 logger.info(f"Saved → {out_path}")

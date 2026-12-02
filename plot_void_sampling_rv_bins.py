@@ -51,6 +51,8 @@ modes = [
     'STRONGER_AGN',
     'STRONGEST_AGN',
     'STRONG_SUPERNOVA',
+    'JETS_published',
+    'STRONG_JETS_published',
     'FIDUCIAL_2p8'
 ]
 
@@ -62,6 +64,8 @@ FLAMINGO_colors = [
     '#3787C0',
     '#105BA4',
     '#FF8C40',
+    '#7EFF4B', 
+    '#55E18E',
     '#332288'
 ]
 
@@ -72,7 +76,9 @@ FLAMINGO_labels = [
     r"fgas$-4\sigma$",
     r"fgas$-8\sigma$",
     r"M_*$-\sigma$",
-    r"L2p8$_m9$"
+    r"Jets",
+    r"Jets fgas$-4\sigma$",
+    r"L2p8_m9"
 ]
 
 # Standard binning for all models except FIDUCIAL_2p8
@@ -92,121 +98,72 @@ r_bins_2p8 = [
     (30, 50)
 ]
 
-# Rv_median = {
-
-#     'FIDUCIAL':
-#     {
-#         (0,10): 8.46,
-#         (10,20): 14.72,
-#         (20,30): 23.17,
-#         (30,50): 32.50
-#     },
-
-#     'WEAK_AGN':
-#     {
-#         (0,10): 8.49,
-#         (10,20): 14.65,
-#         (20,30): 23.10,
-#         (30,50): 32.15
-#     },
-
-#     'STRONG_AGN':
-#     {
-#         (0,10): 8.41,
-#         (10,20): 14.70,
-#         (20,30): 22.94,
-#         (30,50): 32.04
-#     },
-
-#     'STRONGER_AGN':
-#     {
-#         (0,10): 8.44,
-#         (10,20): 14.58,
-#         (20,30): 23.10,
-#         (30,50): 31.98
-#     },
-
-#     'STRONGEST_AGN':
-#     {
-#         (0,10): 8.37,
-#         (10,20): 14.62,
-#         (20,30): 22.94,
-#         (30,50): 31.90
-#     },
-
-#     'STRONG_SUPERNOVA':
-#     {
-#         (0,10): 8.59,
-#         (10,20): 14.83,
-#         (20,30): 23.19,
-#         (30,50): 32.29
-#     },
-#     'FIDUCIAL_2p8':
-#     {   
-#         (0,10): 8.28,
-#         (10,20): 14.37,
-#         (20,30): 22.82,
-#         (30,50): 31.92
-#     }
-# }
 Rv_mean = {
 
     'FIDUCIAL':
     {
-        (0,10): 8.23,
-        (10,20): 14.82,
-        (20,30): 23.65,
-        (30,50): 33.17
+        (0,10): 7.654,
+        (10,20): 14.081,
+        (20,30): 22.844
     },
 
     'WEAK_AGN':
     {
-        (0,10): 8.27,
-        (10,20): 14.74,
-        (20,30): 23.59,
-        (30,50): 32.96
+        (0,10): 7.638,
+        (10,20): 14.066,
+        (20,30): 22.889
     },
 
     'STRONG_AGN':
     {
-        (0,10): 8.18,
-        (10,20): 14.78,
-        (20,30): 23.47,
-        (30,50): 32.91
+        (0,10): 7.602,
+        (10,20): 14.020,
+        (20,30): 22.877
     },
 
     'STRONGER_AGN':
     {
-        (0,10): 8.25,
-        (10,20): 14.70,
-        (20,30): 23.59,
-        (30,50): 32.98
+        (0,10): 7.636,
+        (10,20): 14.036,
+        (20,30): 22.804
     },
 
     'STRONGEST_AGN':
     {
-        (0,10): 8.15,
-        (10,20): 14.73,
-        (20,30): 23.48,
-        (30,50): 32.73
+        (0,10): 7.617,
+        (10,20): 14.009,
+        (20,30): 22.794
     },
 
     'STRONG_SUPERNOVA':
     {
-        (0,10): 8.36,
-        (10,20): 14.88,
-        (20,30): 23.71,
-        (30,50): 33.10
+        (0,10): 7.739,
+        (10,20): 14.179,
+        (20,30): 23.099
     },
 
     'FIDUCIAL_2p8':
     {
-        (0,10): 8.04,
-        (10,15): 12.49,
-        (15,20): 17.28,
-        (20,25): 22.12,
-        (25,30): 26.98,
-        (30,50): 32.56
+        (0,10): 7.653,
+        (10,15): 12.359,
+        (15,20): 17.160,
+        (20,25): 21.995,
+        (25,30): 26.814,
+        (30,50): 32.069
+    },
+
+    'JETS_published':
+    {
+        (0,10): 7.572,
+        (10,20): 13.931,
+        (20,30): 22.699
+    },
+
+    'STRONG_JETS_published':
+    {
+        (0,10): 7.578,
+        (10,20): 13.936,
+        (20,30): 22.781
     }
 }
 
@@ -282,7 +239,7 @@ for i, mode in enumerate(modes):
                 '/disks/shear16/herle/models/models/'
                 f'nautilus_chain_revolver_FIDUCIAL_voids_{box_size}'
                 f'_Rv{bin_labels[(Rmin,Rmax)]}Mpc_seperate_env_dep_analytical'
-                f'_xivmhankel_morerp_rebinned_wl1501_fullt.npz'
+                f'_xivmhankel_morerp_rebinned_unsmoothed_fullt_centrals_hcheck_npatch64_correctedcov.npz'
             )
         
         else:
@@ -291,7 +248,7 @@ for i, mode in enumerate(modes):
                 '/disks/shear16/herle/models/models/'
                 f'nautilus_chain_revolver_{mode}_voids_{box_size}'
                 f'_Rv{bin_labels[(Rmin,Rmax)]}Mpc_seperate_env_dep_analytical'
-                f'_xivmhankel_morerp_rebinned_wl1501_fullt.npz'
+                f'_xivmhankel_morerp_rebinned_unsmoothed_fullt_centrals_hcheck_npatch64_new_centrals_correctedcov.npz'
             )
 
         print(filename)
@@ -511,7 +468,7 @@ axes[0].set_ylabel(r'$A_{v}$')
 axes[1].set_ylabel(r'$b_v$')
 
 axes[1].set_xlabel(
-    r'$R_{\rm v,mean}\,[h^{-1}{\rm Mpc}]$'
+    r'$R_{\rm V}\,[h^{-1}{\rm Mpc}]$'
 )
 
 
@@ -528,6 +485,13 @@ axes[1].axhline(
 )
 
 axes[0].legend(
+    fontsize=16,
+    frameon=False,
+    ncol=2,
+    loc='lower right'
+)
+
+axes[1].legend(
     fontsize=16,
     frameon=False,
     loc='upper right'
@@ -571,5 +535,196 @@ plt.savefig(
 
 plt.close()
 
+
+# =====================================================
+# 2×2 panel: values (top) + ratio with FIDUCIAL (bottom)
+# Left column: A1_v  |  Right column: b_v
+# b_v ratio panel also overplots Hamaus+2014/FIDUCIAL
+# =====================================================
+
+from scipy.interpolate import interp1d
+
+
+# ------------------------------------------------------------------
+# Helper: Gaussian error propagation for ratio a/b (asymmetric)
+# ------------------------------------------------------------------
+def _ratio_errs(a, a_lo, a_hi, b, b_lo, b_hi, clip_at=5.):
+    """
+    Returns (ratio, err_lo, err_hi).
+    Uses |a| in the b-term so sign changes don't flip the error direction.
+    Clips extreme values that arise when b crosses zero.
+    """
+    with np.errstate(divide='ignore', invalid='ignore'):
+        r   = a / b
+        ehi = np.sqrt((a_hi          / b)**2 +
+                      (np.abs(a) * b_lo / b**2)**2)
+        elo = np.sqrt((a_lo          / b)**2 +
+                      (np.abs(a) * b_hi / b**2)**2)
+    r   = np.nan_to_num(r,   nan=0., posinf=0., neginf=0.)
+    ehi = np.clip(np.nan_to_num(ehi, nan=0., posinf=clip_at), 0., clip_at)
+    elo = np.clip(np.nan_to_num(elo, nan=0., posinf=clip_at), 0., clip_at)
+    return r, elo, ehi
+
+
+# ------------------------------------------------------------------
+# FIDUCIAL reference interpolators
+# (needed because FIDUCIAL_2p8 has different Rv bins)
+# ------------------------------------------------------------------
+_fid   = parameter_results['FIDUCIAL']
+fid_Rv = np.asarray(_fid['Rv'])
+
+_itp_keys = ['A1_v', 'A1_v_low', 'A1_v_high', 'b_v', 'b_v_low', 'b_v_high']
+fid_itp   = {
+    k: interp1d(fid_Rv, np.asarray(_fid[k]), kind='linear', fill_value='extrapolate')
+    for k in _itp_keys
+}
+
+# Hamaus interpolator (hamaus2014a_x/y defined earlier in the script)
+hamaus_itp = interp1d(hamaus2014a_x, hamaus2014a_y,
+                       kind='linear', fill_value='extrapolate')
+
+
+# ------------------------------------------------------------------
+# Figure
+# ------------------------------------------------------------------
+fig2, axs = plt.subplots(
+    2, 2,
+    figsize=(16, 12),
+    sharex='col',
+    gridspec_kw={'height_ratios': [2, 1], 'hspace': 0.05, 'wspace': 0.35}
+)
+
+ax_Av,  ax_bv  = axs[0, 0], axs[0, 1]   # top  row: values
+ax_Avr, ax_bvr = axs[1, 0], axs[1, 1]   # bottom row: ratios with FIDUCIAL
+
+n_modes = len(modes)
+dx_w    = 0.08   # h^-1 Mpc jitter so stacked points separate visually
+
+
+# ------------------------------------------------------------------
+# Main loop over FLAMINGO modes
+# ------------------------------------------------------------------
+for i, mode in enumerate(modes):
+
+    Rv    = np.asarray(parameter_results[mode]['Rv'])
+    A1    = np.asarray(parameter_results[mode]['A1_v'])
+    A1_lo = np.asarray(parameter_results[mode]['A1_v_low'])
+    A1_hi = np.asarray(parameter_results[mode]['A1_v_high'])
+    bv    = np.asarray(parameter_results[mode]['b_v'])
+    bv_lo = np.asarray(parameter_results[mode]['b_v_low'])
+    bv_hi = np.asarray(parameter_results[mode]['b_v_high'])
+
+    color = FLAMINGO_colors[i]
+    label = FLAMINGO_labels[i]
+    x     = Rv + (i - n_modes / 2.) * dx_w
+    ekw   = dict(marker='o', markersize=7, linewidth=1.5, capsize=4, color=color)
+
+    # ── top row: raw values ───────────────────────────────────────
+    ax_Av.errorbar(x, A1, yerr=[A1_lo, A1_hi], label=label, **ekw)
+    ax_bv.errorbar(x, bv, yerr=[bv_lo, bv_hi], label=label, **ekw)
+
+    # ── FIDUCIAL reference at this mode's Rv points ───────────────
+    # For FIDUCIAL itself use the arrays directly (avoids trivial interp artefacts)
+    if mode == 'FIDUCIAL':
+        rA_ref    = np.asarray(_fid['A1_v'])
+        rA_lo_ref = np.asarray(_fid['A1_v_low'])
+        rA_hi_ref = np.asarray(_fid['A1_v_high'])
+        rb_ref    = np.asarray(_fid['b_v'])
+        rb_lo_ref = np.asarray(_fid['b_v_low'])
+        rb_hi_ref = np.asarray(_fid['b_v_high'])
+    else:
+        rA_ref    = fid_itp['A1_v'](Rv)
+        rA_lo_ref = fid_itp['A1_v_low'](Rv)
+        rA_hi_ref = fid_itp['A1_v_high'](Rv)
+        rb_ref    = fid_itp['b_v'](Rv)
+        rb_lo_ref = fid_itp['b_v_low'](Rv)
+        rb_hi_ref = fid_itp['b_v_high'](Rv)
+
+    # ── bottom-left: A1_v / A1_v^FID ─────────────────────────────
+    r, rlo, rhi = _ratio_errs(A1, A1_lo, A1_hi, rA_ref, rA_lo_ref, rA_hi_ref)
+    ax_Avr.errorbar(x, r, yerr=[rlo, rhi], **ekw)
+
+    # ── bottom-right: b_v / b_v^FID ──────────────────────────────
+    r, rlo, rhi = _ratio_errs(bv, bv_lo, bv_hi, rb_ref, rb_lo_ref, rb_hi_ref)
+    ax_bvr.errorbar(x, r, yerr=[rlo, rhi], **ekw)
+
+
+# ------------------------------------------------------------------
+# Hamaus overplots
+# ------------------------------------------------------------------
+# top-right: Hamaus b_v curve (same as existing plot)
+ax_bv.plot(hamaus2014a_x, hamaus2014a_y,
+           'k-', lw=1.8, zorder=5, label='Hamaus+2014')
+
+# bottom-right: Hamaus(Rv) / FIDUCIAL_bv(Rv) over shared Rv range
+_Rv_fine = np.linspace(
+    max(fid_Rv.min(), hamaus2014a_x.min()),
+    min(fid_Rv.max(), hamaus2014a_x.max()),
+    300
+)
+_ham_fine   = hamaus_itp(_Rv_fine)
+_fidbv_fine = fid_itp['b_v'](_Rv_fine)
+
+# Mask the region around the zero-crossing of b_v^FID
+# to avoid the division spike. Threshold is a fraction
+# of the overall b_v^FID amplitude.
+_bv_scale   = np.max(np.abs(_fidbv_fine))
+_zero_mask  = np.abs(_fidbv_fine) < 0.15 * _bv_scale
+
+with np.errstate(divide='ignore', invalid='ignore'):
+    _hamaus_ratio = _ham_fine / _fidbv_fine
+
+_hamaus_ratio_masked = np.ma.masked_where(_zero_mask, _hamaus_ratio)
+
+ax_bvr.plot(_Rv_fine, _hamaus_ratio_masked,
+            'k-', lw=1.8, zorder=5, label='Hamaus+2014 / FID')
+
+# ------------------------------------------------------------------
+# Reference lines
+# ------------------------------------------------------------------
+for ax in (ax_Av, ax_bv):
+    ax.axhline(0, ls='--', lw=0.8, color='gray', zorder=0)
+for ax in (ax_Avr, ax_bvr):
+    ax.axhline(1, ls='--', lw=0.8, color='gray', zorder=0)
+
+
+# ------------------------------------------------------------------
+# Axis labels
+# ------------------------------------------------------------------
+ax_Av.set_ylabel(r'$A_{v}$',                              fontsize=24)
+ax_bv.set_ylabel(r'$b_v$',                                fontsize=24)
+ax_Avr.set_ylabel(r'$A_v\,/\,A_v^{\,\rm FID}$',          fontsize=22)
+ax_bvr.set_ylabel(r'$b_v\,/\,b_v^{\,\rm FID}$',          fontsize=22)
+ax_Avr.set_xlabel(r'$R_{\rm V}\,[h^{-1}{\rm Mpc}]$',     fontsize=22)
+ax_bvr.set_xlabel(r'$R_{\rm V}\,[h^{-1}{\rm Mpc}]$',     fontsize=22)
+
+
+# ------------------------------------------------------------------
+# Legends
+# ------------------------------------------------------------------
+ax_Av.legend(fontsize=13,  frameon=False, ncol=2, loc='lower left')
+ax_bv.legend(fontsize=13,  frameon=False,         loc='lower left')
+ax_bvr.legend(fontsize=13, frameon=False,         loc='best')
+
+
+# ------------------------------------------------------------------
+# Tick formatting (uses correct_tick_marks from mnras import)
+# ------------------------------------------------------------------
+for ax in axs.flat:
+    correct_tick_marks(ax)
+
+plt.tight_layout()
+
+# ------------------------------------------------------------------
+# Save
+# ------------------------------------------------------------------
+for ext, kw in [('.png', dict(dpi=300)), ('.pdf', {})]:
+    plt.savefig(
+        '/disks/shear16/herle/code/plots/void_parameters_vs_Rv_2x2ratio' + ext,
+        bbox_inches='tight', **kw
+    )
+
+plt.close()
+print("Saved 2×2 ratio plot → void_parameters_vs_Rv_2x2ratio.png/.pdf")
 
 print("Finished all plots")

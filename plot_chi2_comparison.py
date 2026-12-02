@@ -2,11 +2,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
+from mnras import *
+
 # ── config ────────────────────────────────────────────────────────────────────
 
 base_dir    = '/disks/shear16/herle/code/temp_data/'
 output_fig  = '/disks/shear16/herle/code/plots/chi2red_comp_1gpc.png'
-output_fig2 = '/disks/shear16/herle/code/plots/chi2red_comp_1gpc_wl.png'
+output_fig2 = '/disks/shear16/herle/code/plots/chi2red_comp_2p8gpc_wl.pdf'
 
 modes = ['FIDUCIAL']
 
@@ -135,15 +137,14 @@ plt.show()
 # ── plot 2: wl comparison ─────────────────────────────────────────────────────
 # All files share: Rv_mean, rmax400, xi_vm_2p8 — only wl varies.
 
-wl_values = [1401, 1501, 1601, 1701, 1801]
+wl_values = [1001, 1101, 1201, 1301, 1401, 1501, 1601, 1701, 1801, 1901]
 wl_colors = plt.cm.plasma(np.linspace(0.1, 0.85, len(wl_values)))
 xvals_2p8 = rv_mean_x['2p8']
 
 fig2, ax2 = plt.subplots(figsize=(7, 5))
 
 for wl, color in zip(wl_values, wl_colors):
-    fname = (f'{base_dir}chi2red_results_env_dep_analytical_mean_'
-             f'Rv_mean_rmax400_xi_vm_2p8_wl{wl}_fullt.npz')
+    fname = (f'{base_dir}chi2red_resultsnpatch64_smoothing_length{wl}.npz')
     try:
         data = np.load(fname, allow_pickle=True)
     except FileNotFoundError:
@@ -172,10 +173,12 @@ ax2.set_ylim(0.0, 3.0)
 ax2.axhline(1, ls=':', lw=1, color='k')
 ax2.set_xlabel(r'Mean $R_v$ [Mpc/$h$]')
 ax2.set_ylabel(r'$\chi^2_{\rm red}$')
-ax2.set_title(r'$R_v$ mean, $r_{\rm max}=400$, $\xi_{vm}$ 2p8 — $WL$ comparison')
+#ax2.set_title(r'$R_v$ mean, $r_{\rm max}=400$, $\xi_{vm}$ 2p8 — $WL$ comparison')
 ax2.legend(frameon=False, fontsize=9, loc='best')
 
+correct_tick_marks(ax2)
+
 plt.tight_layout()
-plt.savefig(output_fig2, dpi=300, bbox_inches='tight')
+plt.savefig(output_fig2, bbox_inches='tight')
 print(f"Saved figure to {output_fig2}")
 plt.show()

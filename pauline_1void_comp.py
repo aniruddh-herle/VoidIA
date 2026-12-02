@@ -29,6 +29,14 @@ import os
 os.environ["OMP_NUM_THREADS"] = "1"
 
 
+#######################################
+####################################### run this first in gnat311
+######### module load bzip2/1.0.8-GCCcore-13.2.0
+######### python3 -c "import bz2; print('bz2 OK')"
+######### python3 -c "from astropy.table import Table; print('astropy OK')"
+#######################################
+#######################################
+
 parser = argparse.ArgumentParser()
 parser.add_argument('-box_size', type=float, default=1000, help='Size of the box.')
 parser.add_argument('-n_cores', type=int, default=192, help='Number of CPU cores to use for multiprocessing.')
@@ -286,6 +294,8 @@ ax1.legend()
 
 # Bottom panel: ratio
 ratio = w_1v / w_values
+
+print("ratio is: ", ratio)
 
 ax2.plot(rp_values, ratio, color="black")
 ax2.axhline(1.0, color="gray", linestyle="--")

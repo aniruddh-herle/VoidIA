@@ -34,10 +34,7 @@ r_bins = [
     (30, 50)
 ]
 
-
-
 print('particle data')
-
 
 particle_data = (
     "/disks/shear16/herle/particle_data/L2800N5040_HYDRO_FIDUCIAL_78.npy"
@@ -75,6 +72,7 @@ for Rmin, Rmax in r_bins:
         # --- Shape calculations ---
         data_shapes['q'] = data_shapes['b_stellar_it_2d'] / data_shapes['a_stellar_it_2d']
         data_shapes = data_shapes[data_shapes['N_stellar'] > 300]
+        data_shapes = data_shapes[data_shapes['is_central'] == 1.0]
 
         data_shapes['e'] = (1 - data_shapes.q) / (1 + data_shapes.q)
         theta = np.arctan2(data_shapes.e1y_stellar_it_2d, data_shapes.e1x_stellar_it_2d)
@@ -96,6 +94,15 @@ for Rmin, Rmax in r_bins:
         voids = np.loadtxt('/disks/shear16/herle/voids/zobov-Flamingo_output_fulltracerFIDUCIAL_2gigabox_cat.txt')
         #h = 0.681
         #voids[:, 1:4] /= h
+        box_extent = 2800 * h
+        inside = (
+            (voids[:, 1] >= 0) & (voids[:, 1] <= box_extent) &
+            (voids[:, 2] >= 0) & (voids[:, 2] <= box_extent) &
+            (voids[:, 3] >= 0) & (voids[:, 3] <= box_extent)
+        )
+        print(f"Removed {(~inside).sum()} out-of-box voids ({len(voids):,} → {inside.sum():,})")
+        voids = voids[inside]
+
         print("Void x range: ", voids[:, 1].min(), voids[:, 1].max())
         print("Void y range: ", voids[:, 2].min(), voids[:, 2].max())
         print("Void z range: ", voids[:, 3].min(), voids[:, 3].max())
@@ -126,6 +133,15 @@ for Rmin, Rmax in r_bins:
         random_mock_box_void_positions = make_randoms_box(void_positions['halo_centre_x'], void_positions['halo_centre_y'], void_positions['halo_centre_z'], len(void_positions)*10, col_names=col_names_box)
         random_mock_box_shapes = make_randoms_box(data_shapes['halo_centre_x'], data_shapes['halo_centre_y'], data_shapes['halo_centre_z'], len(data_shapes)*10, col_names=col_names_box)
 
+        # --- Adaptive NPatches based on void count ---
+        min_voids_per_patch = 30        # minimum to avoid empty patches under Poisson fluctuation
+        max_patches = len(void_positions) // min_voids_per_patch
+        Nsub_box = min(5, max(1, int(max_patches ** (1. / 3))))
+        NPatches_adaptive = Nsub_box ** 3
+        print(f"N_voids={len(void_positions)}  →  Nsub_box={Nsub_box}  →  NPatches={NPatches_adaptive}"
+            f"  (target ≥{min_voids_per_patch} voids/patch,"
+            f"  expected mean={(len(void_positions)/NPatches_adaptive):.1f})")
+
         # --- Correlation parameters ---
         config = {
             'col_names': col_names_box,
@@ -136,7 +152,7 @@ for Rmin, Rmax in r_bins:
             'npi': 1,
             'grid_resolution': 3,
             'mubins': 10,
-            'NPatches': 125,
+            'NPatches': NPatches_adaptive,
             'ncores': 192,
             'slop': 0.,
             'box': True,
@@ -198,17 +214,17 @@ for Rmin, Rmax in r_bins:
                 ]
         )
 
-        df.to_hdf(f'/disks/shear16/herle/correlations1/correlations_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.h5',
+        df.to_hdf(f'/disks/shear16/herle/correlations1/correlations_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.h5',
                 key='a')
 
-        np.save(f'/disks/shear16/herle/correlations1/wvp_cov_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.npy', corr_voids.wgp.cov_jk)
-        np.save(f'/disks/shear16/herle/correlations1/wvp_xip_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.npy', corr_voids.wgp.xip_jk)
+        np.save(f'/disks/shear16/herle/correlations1/wvp_cov_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.npy', corr_voids.wgp.cov_jk)
+        np.save(f'/disks/shear16/herle/correlations1/wvp_xip_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.npy', corr_voids.wgp.xip_jk)
 
-        np.save(f'/disks/shear16/herle/correlations1/xi_vv_cov_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.npy', corr_voids.xi_vv.cov_jk)
-        np.save(f'/disks/shear16/herle/correlations1/xi_vv_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.npy', corr_voids.xi_vv.xi_jk)
+        np.save(f'/disks/shear16/herle/correlations1/xi_vv_cov_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.npy', corr_voids.xi_vv.cov_jk)
+        np.save(f'/disks/shear16/herle/correlations1/xi_vv_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.npy', corr_voids.xi_vv.xi_jk)
 
-        np.save(f'/disks/shear16/herle/correlations1/xi_vm_cov_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.npy', corr_void_particles.xi_vm.cov_jk)
-        np.save(f'/disks/shear16/herle/correlations1/xi_vm_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt.npy', corr_void_particles.xi_vm.xi_jk)
+        np.save(f'/disks/shear16/herle/correlations1/xi_vm_cov_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.npy', corr_void_particles.xi_vm.cov_jk)
+        np.save(f'/disks/shear16/herle/correlations1/xi_vm_jk_voids_joint_revolver_{Rmin}_{Rmax}hMpc_'+run+'_HYDRO_'+mode+'_'+redshift+'_env_dep_analytical_morerp_fullt_adpatching_centrals.npy', corr_void_particles.xi_vm.xi_jk)
 
         # --- Cleanup before next iteration ---
         del random_mock_box_matter_positions

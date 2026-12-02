@@ -140,7 +140,7 @@
 #     df_corr = pd.read_hdf(
 #         f'/disks/shear16/herle/correlations1/'
 #         f'correlations_joint_revolver_{bin_label}hMpc_{run}'
-#         f'_HYDRO_FIDUCIAL_{redshift}_env_dep_analytical_morerp_fullt.h5',
+#         f'_HYDRO_FIDUCIAL_{redshift}_env_dep_analytical_morerp_fullt_npatch64.h5',
 #         key='a'
 #     )
 
@@ -205,10 +205,10 @@
 # # =====================================================
 # # Save smoothing results
 # # =====================================================
-output_file = (
-    '/disks/shear16/herle/code/plots/'
-    'smoothing_window_results.npz'
-)
+# output_file = (
+#     '/disks/shear16/herle/code/plots/'
+#     'smoothing_window_results2.npz'
+# )
 
 # delta_smoothed_array = np.array([
 #     [
@@ -240,23 +240,34 @@ import matplotlib.pyplot as plt
 import matplotlib as mpl
 from mnras import *
 
+
+# =====================================================
+# Font sizes — adjust everything here
+# =====================================================
+FS_LABEL    = 15   # in-axes Rv bin annotation
+FS_AXIS     = 18   # x / y axis labels
+FS_TICK     = 10   # tick-mark numbers
+FS_CBAR     = 16   # colorbar label
+
+
 # =====================================================
 # Load saved results
 # =====================================================
 input_file = (
     '/disks/shear16/herle/code/plots/'
-    'smoothing_window_results.npz'
+    'smoothing_window_results2.npz'
 )
 
 data = np.load(input_file)
 
-k = data['k']
+k              = data['k']
 window_lengths = data['window_lengths']
-void_bins = data['void_bins']
-Rv_median = data['Rv_median']
+void_bins      = data['void_bins']
+Rv_median      = data['Rv_median']
 
-delta_smoothed = data['delta_smoothed']
+delta_smoothed   = data['delta_smoothed']
 delta_unsmoothed = data['delta_unsmoothed']
+
 
 # =====================================================
 # Plot settings
@@ -269,7 +280,6 @@ norm = mpl.colors.Normalize(
 
 fig = plt.figure(figsize=(10, 27))
 
-# Four rows: main panel + ratio panel, repeated twice
 gs = fig.add_gridspec(
     6, 2,
     height_ratios=[3, 1, 3, 1, 3, 1],
@@ -277,10 +287,6 @@ gs = fig.add_gridspec(
     wspace=0.32
 )
 
-# =====================================================
-# One main panel and one ratio panel per void bin
-# =====================================================
-# Before the loop
 ax_main_ref = None
 
 for bin_idx, void_bin in enumerate(void_bins):
@@ -301,81 +307,83 @@ for bin_idx, void_bin in enumerate(void_bins):
         sharex=ax
     )
 
-    baseline = delta_unsmoothed[bin_idx]
-
-    # Mask ratios where the baseline is too close to zero
+    baseline  = delta_unsmoothed[bin_idx]
     threshold = 1e-3 * np.max(np.abs(baseline))
-    valid = np.abs(baseline) > threshold
+    valid     = np.abs(baseline) > threshold
 
     for j, wl in enumerate(window_lengths):
 
-        color = cmap(norm(wl))
+        color    = cmap(norm(wl))
         smoothed = delta_smoothed[bin_idx, j]
 
-        # Main panel: smoothed Delta_v(k)
-        ax.plot(
-            k, smoothed,
-            color=color,
-            linewidth=1.2
-        )
+        ax.plot(k, smoothed, color=color, linewidth=1.2)
 
-        # Lower panel: ratio to unsmoothed Delta_v(k)
-        ratio = np.full_like(baseline, np.nan)
+        ratio        = np.full_like(baseline, np.nan)
         ratio[valid] = smoothed[valid] / baseline[valid]
 
-        ax_ratio.plot(
-            k, ratio,
-            color=color,
-            linewidth=1.0
-        )
+        ax_ratio.plot(k, ratio, color=color, linewidth=1.0)
 
-    # Main panel formatting
-    ax.set_xscale('log')
-    ax.set_title(
+    # ── in-axes Rv bin label (bottom-right corner) ───
+    bin_label = (
         rf'$R_{{\rm v}} \in '
         rf'[{void_bin[0]}, {void_bin[1]}]'
         rf'\,h^{{-1}}\,\mathrm{{Mpc}}$'
     )
-    ax.set_ylabel(r'$\Delta_v(k)$')
-    ax.tick_params(labelbottom=False)
-
-    # Ratio panel formatting
-    ax_ratio.set_xscale('log')
-    ax_ratio.axhline(
-        1.0,
-        color='black',
-        linestyle='--',
-        linewidth=0.8
+    ax.text(
+        0.05, 0.05,
+        bin_label,
+        transform=ax.transAxes,
+        fontsize=FS_LABEL,
+        va='bottom', ha='left',
+        clip_on=False,
     )
+
+    # ── main panel formatting ─────────────────────────
+    ax.set_xscale('log')
+    ax.set_ylabel(r'$\Delta_v(k)$', fontsize=FS_AXIS)
+    ax.tick_params(labelbottom=False, labelsize=FS_TICK)
+
+    # ── ratio panel formatting ────────────────────────
+    ax_ratio.set_xscale('log')
+    ax_ratio.axhline(1.0, color='black', linestyle='--', linewidth=0.8)
+
     if bin_idx >= 3:
-        ax_ratio.set_xlabel(r'$k\,[h\,\mathrm{Mpc}^{-1}]$')
+        ax_ratio.set_xlabel(
+            r'$k\,[h\,\mathrm{Mpc}^{-1}]$',
+            fontsize=FS_AXIS,
+        )
     else:
         ax_ratio.tick_params(labelbottom=False)
-    ax_ratio.set_ylabel('Ratio')
+
+    ax_ratio.set_ylabel('Ratio', fontsize=FS_AXIS)
     ax_ratio.set_ylim(0.8, 1.2)
+    ax_ratio.tick_params(labelsize=FS_TICK)
 
     correct_tick_marks(ax_ratio)
     correct_tick_marks(ax)
 
 # =====================================================
-# Shared colour bar for window length
+# Shared colorbar — horizontal, below all panels
 # =====================================================
 sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
 sm.set_array([])
 
 cbar = fig.colorbar(
     sm,
-    ax=fig.axes,
-    location='right',
-    pad=0.025,
-    fraction=0.025
+    ax=fig.axes,          # steals space from all axes together
+    location='bottom',    # was 'right'
+    pad=0.04,
+    fraction=0.015,       # thinner bar suits horizontal layout
+    aspect=40,            # wider relative to height
 )
-cbar.set_label('Savitzky-Golay window length')
+cbar.set_label('Savitzky-Golay window length', fontsize=FS_CBAR)
+cbar.ax.tick_params(labelsize=FS_TICK)
 
-
+# =====================================================
+# Save
+# =====================================================
 fig.savefig(
     '/disks/shear16/herle/code/plots/'
-    'smoothing_window_ratios.png',
-    dpi=200,
-    bbox_inches='tight'
+    'smoothing_window_ratios.pdf',
+    bbox_inches='tight',
 )

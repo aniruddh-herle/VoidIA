@@ -284,30 +284,30 @@ for i in range(len(modes)):
 
         #### SMOOTHING ######
 
-        # Smooth on k_array_single's log grid
-        # logk = logk_target
+        Smooth on k_array_single's log grid
+        logk = logk_target
 
-        # N_log        = 20000
-        # logk_uniform = np.linspace(logk.min(), logk.max(), N_log)
+        N_log        = 20000
+        logk_uniform = np.linspace(logk.min(), logk.max(), N_log)
 
-        # interp_func    = interp1d(logk, delta_v_on_target, kind="linear")
-        # delta_uniform  = interp_func(logk_uniform)
+        interp_func    = interp1d(logk, delta_v_on_target, kind="linear")
+        delta_uniform  = interp_func(logk_uniform)
 
-        # # window_length = 3001
-        # window_length = 1501
-        # polyorder     = 3
-        # if window_length % 2 == 0:
-        #     window_length += 1
+        # window_length = 3001
+        window_length = 1501
+        polyorder     = 3
+        if window_length % 2 == 0:
+            window_length += 1
 
-        # delta_uniform_smooth = savgol_filter(delta_uniform, window_length, polyorder)
+        delta_uniform_smooth = savgol_filter(delta_uniform, window_length, polyorder)
 
-        # interp_back      = interp1d(logk_uniform, delta_uniform_smooth, kind="linear")
-        # delta_v_smoothed = interp_back(logk)
+        interp_back      = interp1d(logk_uniform, delta_uniform_smooth, kind="linear")
+        delta_v_smoothed = interp_back(logk)
 
         # Pack into pk_input
         pk_input_1v = np.zeros((len(k_array_single), 1, len(redshift_list)))
         for idx_z, z in enumerate(redshift_list):
-            pk_input_1v[:, 0, idx_z] = -np.pi**2 * delta_v_on_target
+            pk_input_1v[:, 0, idx_z] = -np.pi**2 * delta_v_smoothed
 
         # --------------------------------------------------
         # Everything below is unchanged from original
